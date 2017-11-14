@@ -1,160 +1,153 @@
-**Como alterar SQLite3 para PostgreSQL:**
+# Como alterar SQLite3 (DEFAULT) para PostgreSQL (NEW):
 
-Lembrando que apenas um usuário para trabalho local já está bom, só dar permissão pra ele em todos os projetos.
+_**OBS:**_ > Apenas um usuário é o necessário para acessar todos seus DB em fase de development.
+***
 
-**Verifique se já há algo instalado com:**
+### Verifique se já há algo instalado com:
+`$ dpkg -l | grep -i postgres`
 
-```
-#!python
+### Se não tiver:
 
-$ dpkg -l | grep -i postgres
+**Crie o arquivo em /etc/apt/sources.list.d/pgdg.list e inclua essa linha:**
 
-```
+`$ deb http://apt.postgresql.org/pub/repos/apt/YOUR_UBUNTU_VERSION_HERE-pgdg main`
 
-Se não tiver:
+**Importe o repositório e execute mais essa:**
 
-```
-#!python
-#Fonte: https://www.postgresql.org/download/linux/ubuntu/
-# Crie um arquivo em /etc/apt/sources.list.d/pgdg.list e adicione essa linha:
-$ deb http://apt.postgresql.org/pub/repos/apt/YOUR_UBUNTU_VERSION_HERE-pgdg main
-# Importe o repositório e execute mais essa:
-$ wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | \
-  sudo apt-key add -
-  sudo apt-get update
-#Nas últimas versões do ubuntu não é mais necessário utilizar o -get, apenas o apt.
-$ sudo apt-get install -y postgresql postgresql-contrib-9.6 libpq-dev pgadmin3 
-```
+`$ wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | \`
 
-**Habilite sua máquina para acessar o servidor PostgreSQL:**
+  `sudo apt-key add -`
 
-```
-#!python
+  `sudo apt-get update`
 
-$ sudo vim /etc/postgresql/9.1/main/postgresql.conf
-#i para inserção
-#Tire o comentário de: 
-  >> listen_addresses = 'localhost'
-```
+_**OBS:**_ > USE apt se quiser ver o progresso dos downloads, caso contrário: apt-get
 
-**Altere a senha do usuário padrão do PostgreSQL:**
+`$ sudo apt-get install -y postgresql postgresql-contrib-9.6 libpq-dev pgadmin3 `
+> Fonte: https://www.postgresql.org/download/linux/ubuntu/
+***
 
-```
-#!python
+### Habilite sua máquina para acessar o servidor PostgreSQL:
 
-$ sudo -u postgres psql template1
-template1=# ALTER USER postgres with encrypted password 'sua_senha';
-template1=# \q
-```
+`$ sudo vim /etc/postgresql/9.1/main/postgresql.conf`
 
-**Altere a criptografia do usuário padrão para autenticação MD5**
+**Tire o comentário de:**
+
+  `>> listen_addresses = 'localhost'`
+
+### Altere a senha do usuário padrão do PostgreSQL:
+
+`$ sudo -u postgres psql template1`
+
+`template1=# ALTER USER postgres with encrypted password 'sua_senha';`
+
+`template1=# \q`
+
+### Altere a criptografia do usuário padrão para autenticação MD5:
  
-```
-#!python
+`$ sudo vim /etc/postgresql/9.1/main/pg_hba.conf`
 
-$ sudo vim /etc/postgresql/9.1/main/pg_hba.conf
-i para inserção
-   local 		all 		postgres 					md5
-```
+   `local 		all 		postgres 					md5`
 
 
-**Restart no server Postgre**
+### Restart no server Postgre:
 
-```
-#!python
+`$ sudo /etc/init.d/postgresql restart`
+***
 
-$ sudo /etc/init.d/postgresql restart
-```
+### Criando nosso banco de dados e usuário (Concedendo totais privilégios):
 
-**Criando nosso banco de dados e usuário (o concedendo totais privilégios):**
+**Acesse o prompt do PostgreSQL:**
 
+`$ sudo -u postgres psql`
 
-```
-#!python
+_**Dica:**_ > Sempre crie um banco para sua aplicação e outro chamado sentry
 
-#Para ir direto ao prompt do postgres
-$ sudo -u postgres psql
-#Dica: Sempre crie um banco para sua aplicação e outro chamado sentry
-postgres=# CREATE DATABASE nomedb;
-CREATE DATABASE
-#Por padrão o PostgreSQL usa um sistema de autenticação chamado Peer Authentication para conexões locais, isso significa que se o nome do usuário do SO corresponder a um nome de usuário válido no postgres, esse usuário poderá efetuar login sem autenticação adicional.
-postgres=# CREATE USER myuser WITH PASSWORD 'mypassword';
-CREATE ROLE
-#Dar todas as permissões do banco para o meu usuário
-postgres=# GRANT ALL PRIVILEGES ON DATABASE nomedb TO myuser;
-GRANT
-```
+`postgres=# CREATE DATABASE nomedb;`
 
-**Configuraremos agora uns parâmetros de conexão para o usuário que acabamos de criar, isso acelera as operações de banco de dados, para que os valores corretos não precisem ser consultados e definidos sempre que uma conexão é estabelecida.**
+`CREATE DATABASE`
 
-```
-#!python
+_**Explicação:**_ > Por padrão o PostgreSQL usa um sistema de autenticação chamado: _Peer Authentication_ para conexões locais, isso significa que se o nome do usuário do SO corresponder a um nome de usuário válido no postgres, esse usuário poderá efetuar login **sem autenticação adicional**.
 
+`postgres=# CREATE USER myuser WITH PASSWORD 'mypassword';`
 
-#Fonte: https://docs.djangoproject.com/en/1.11/ref/databases/#optimizing-postgresql-s-configuration
-#Setar a codificação para UTF-8, ALTER ROLE (Alterar conta de usuário)
-postgres=# ALTER ROLE myuser SET client_encoding TO 'utf8';
-#Tipo de transação que é executado no banco, definimos abaixo o esquema de isolamento e transação padrão com 'read_committed' que bloqueia as leituras de transações não confirmadas 
-postgres=# ALTER ROLE myuser SET default_transaction_isolation TO 'read committed';
-#Timezone Padrão
-postgres=# ALTER ROLE myuser SET timezone TO 'America/Sao_Paulo';
-postgres=#\q
-EXIT
-```
+`CREATE ROLE`
 
-**Vai até o projeto e instale a biblioteca do postgre para python:**
+### Dar todas as permissões from DB to MY_USER:
 
-```
-#!python
+`postgres=# GRANT ALL PRIVILEGES ON DATABASE nomedb TO myuser;`
 
-$ cd /workspace/myProject
-$ source .venv/bin/activate
-$ pip install psycopg2
-```
+`GRANT`
 
+_**Next steps:**_ > Configuraremos agora uns parâmetros de conexão para o usuário que acabamos de criar, isso acelera as operações de banco de dados, para que os valores corretos não precisem ser consultados e definidos sempre que uma conexão é estabelecida.
+***
 
-**No settings do django:**
+### Setar a codificação para UTF-8, ALTER ROLE (Alterar conta de usuário):
 
-```
-#!python
+`postgres=# ALTER ROLE myuser SET client_encoding TO 'utf8';`
 
-DATABASES = {
+### Tipo de transação que é executado no banco, definimos abaixo o esquema de isolamento e transação padrão com 'read_committed' que bloqueia as leituras de transações não confirmadas:
+
+`postgres=# ALTER ROLE myuser SET default_transaction_isolation TO 'read committed';`
+
+### Definindo o Timezone Padrão:
+
+`postgres=# ALTER ROLE myuser SET timezone TO 'America/Sao_Paulo';`
+
+`postgres=#\q`
+
+`EXIT`
+
+> Fonte: https://docs.djangoproject.com/en/1.11/ref/databases/#optimizing-postgresql-s-configuration
+***
+
+### Vai até o projeto e instale a biblioteca do Postgre pro PY/DJANGO:
+
+`$ cd /workspace/myProject`
+
+`$ source .venv/bin/activate`
+
+`$ pip install psycopg2`
+
+### No settings do django:
+
     'default': {
+
         'ENGINE': 'django.db.backends.postgresql_psycopg2', #Padrão
-        'NAME': 'mydb',  #Nome do seu banco
-        'CONN_MAX_AGE': 60, #Para setar a persistência de conexão para 60seg
-        'USER': 'myuser', #Seu usuário
-        'PASSWORD': 'mypassword', #Sua senha
-        'HOST': '127.0.0.1', #inet end
-        'PORT': '', # 8000 is default #Nem precisa pôr a porta, rodará na 8000 (para testes)
+
+        'NAME': 'mydb',                                     #Nome do seu banco
+
+        'CONN_MAX_AGE': 60,                                 #Para setar a persistência de conexão para 60seg
+
+        'USER': 'myuser',                                   #Seu usuário
+
+        'PASSWORD': 'mypassword',                           #Sua senha
+
+        'HOST': '127.0.0.1',                                #inet end
+
+        'PORT': '',                                         # 8000 is default #Nem precisa pôr a porta, rodará na 8000 (para testes)
+
     }
-}
 
-```
+### Em models, abaixo do import principal, cole:
 
-**Em models, abaixo do import principal, cole:**
+`from django.utils.translation import ugettext_lazy as _`
 
-```
-#!python
+### Para finalizar:
 
-from django.utils.translation import ugettext_lazy as _
+`$ python manage.py makemigrations ModelX`
 
-```
+`$ python manage.py migrate ModelX`
+***
 
-**Para finalizar:**
+### Para exportar nosso DB temos que gerar um DUMP:
 
-```
-#!python
+### Exportando ele para um arquivo.dump:
 
-$ python manage.py makemigrations ModelX
-$ python manage.py migrate ModelX
-```
-
-**Para exportar nossa banco temos que gerar um DUMP:**
-
-Exportando ele para um arquivo.dump
 `postgres=# pg_dump mydb > bkp.dump`
-ou
+
+_**ou:**_
+
 `postgres=# pg_dump -f bkp.dump mydb`
-Importando ele para o nosso banco
+
+### Importando ele para o nosso banco:
 `postgres=# createdb mydb; psql mydb < bkp.dump`
