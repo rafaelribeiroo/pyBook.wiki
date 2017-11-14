@@ -85,7 +85,7 @@ _**Next steps:**_ > Configuraremos agora uns parâmetros de conexão para o usu�
 
 `postgres=# ALTER ROLE myuser SET client_encoding TO 'utf8';`
 
-### Tipo de transação que é executado no banco, definimos abaixo o esquema de isolamento e transação padrão com 'read_committed' que bloqueia as leituras de transações não confirmadas:
+_**Explicação:**_ > Tipo de transação que é executado no banco, definimos abaixo o esquema de isolamento e transação padrão com _'read_committed'_ que bloqueia as leituras de transações não confirmadas:
 
 `postgres=# ALTER ROLE myuser SET default_transaction_isolation TO 'read committed';`
 
